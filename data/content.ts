@@ -4,7 +4,7 @@ export const profile = {
   location: "Delhi, India",
   email: "abhilash.m.git@gmail.com",
   github: "https://github.com/Abhilash-0322",
-  x: "https://x.com/abhilash_glitch",
+  x: "https://x.com/abhilash_twts",
   linkedin: "https://www.linkedin.com/in/abhilash-maurya-b615b9277/"
 };
 
