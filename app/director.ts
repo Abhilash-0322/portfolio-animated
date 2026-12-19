@@ -1,13 +1,15 @@
+import { cursorConfig } from "./cursor.config";
+
 // One playback clock for lettering, crop handles, guide lines and SVG paths.
 // The last tight sequence of low hits in the reference is about 560 ms apart.
 const beat = 560;
-export const defaultSpeed = 0.5;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (x: number) => x * x * (3 - 2 * x);
+type BuildNode = HTMLElement | SVGGeometryElement;
 type Point = { x: number; y: number };
 type Target = "type" | "crop" | "place" | "curve" | "stamp" | "copy";
 type Task = {
-  node: HTMLElement;
+  node: BuildNode;
   tool: Target;
   from: number;
   to: number;
@@ -198,8 +200,7 @@ function perform(
       y: innerHeight * [0.58, 0.58, 0.08, 0.16, 0.35, 0.94][index],
     };
     const items = jobs.map(({ from, to, tool, node }, i) => {
-      const path =
-        tool === "curve" ? (node as unknown as SVGPathElement) : null;
+      const path = tool === "curve" ? (node as SVGGeometryElement) : null;
       const total = path?.getTotalLength() || 0;
       const onLine = (p: number) => {
         const v = path!
@@ -292,7 +293,7 @@ function perform(
           node.style.opacity = "1";
           pointer.click(start, clamp((time - from - travel) * 1.95));
           if (type) {
-            write ??= letterpress(node);
+            write ??= letterpress(node as HTMLElement);
             const key = write(p);
             point = { x: r.left + key.x + 3, y: r.top + key.y };
             shape = "type";
@@ -309,7 +310,7 @@ function perform(
             node.style.opacity = String(slide === 1 ? 1 : 0.02);
             if (slide === 1) {
               shape = "type";
-              write ??= letterpress(node);
+              write ??= letterpress(node as HTMLElement);
               const key = write(replace);
               point = { x: r.x + key.x + 2, y: r.top + r.height / 2 };
             }
@@ -440,7 +441,7 @@ export function direct(root: HTMLElement, finish: () => void): Director {
   const bar = root.querySelector<HTMLElement>(".progress i");
   const output = root.querySelector("output");
   const header = root.querySelector("header")!;
-  let speed = defaultSpeed;
+  let speed: number = cursorConfig.defaultSpeed;
   let paused = false;
   let still = false;
   let ended = false;
@@ -450,10 +451,10 @@ export function direct(root: HTMLElement, finish: () => void): Director {
   let elapsed = 0;
   const sectionRuns = new Map<
     number,
-    { node: HTMLElement; run: Run; time: number }
+    { node: BuildNode; run: Run; time: number }
   >();
-  const visible = new Set<HTMLElement>();
-  const observed = new WeakSet<HTMLElement>();
+  const visible = new Set<BuildNode>();
+  const observed = new WeakSet<BuildNode>();
 
   function finishOpening() {
     if (ended) return;
@@ -464,16 +465,34 @@ export function direct(root: HTMLElement, finish: () => void): Director {
     finish();
   }
 
-  function inView(node: HTMLElement) {
+  function inView(node: BuildNode) {
     if (!root.contains(node) || !visible.has(node)) return false;
     const rect = node.getBoundingClientRect();
     if (header.contains(node)) return rect.width > 0 && rect.height > 0;
     return rect.bottom > header.offsetHeight && rect.top < innerHeight;
   }
 
+  function framesReady(node: BuildNode) {
+    let panel = node.closest("[data-draw-panel]");
+    while (panel) {
+      const frame = panel.querySelector(
+        ":scope > [data-frame], :scope > .drawing-frame > [data-frame]",
+      );
+      if (frame && frame !== node && !frame.classList.contains("placed"))
+        return false;
+      panel = panel.parentElement?.closest("[data-draw-panel]") ?? null;
+    }
+    return true;
+  }
+
   function fillAvailableLanes() {
     const ready = [...visible]
-      .filter((node) => !node.matches(".placed, .pending") && inView(node))
+      .filter(
+        (node) =>
+          !node.matches(".placed, .pending") &&
+          inView(node) &&
+          framesReady(node),
+      )
       .sort((a, b) =>
         a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
           ? -1
@@ -489,7 +508,11 @@ export function direct(root: HTMLElement, finish: () => void): Director {
       const duration =
         tool === "type"
           ? Math.max(1.45, 0.9 + (node.textContent?.trim().length ?? 0) / 24)
-          : 2.25;
+          : tool === "curve" && node.matches("[data-frame]")
+            ? node.closest(".terminal-chip, .flow-node")
+              ? 1.15
+              : 3.1
+            : 2.25;
       const task = { node, tool, from, to: from + duration, lane };
       sectionRuns.set(lane, { node, run: perform(layer, [task]), time: 0 });
     }
@@ -532,40 +555,46 @@ export function direct(root: HTMLElement, finish: () => void): Director {
 
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      const node = entry.target as HTMLElement;
+      const node = entry.target as BuildNode;
       if (entry.isIntersecting) visible.add(node);
       else visible.delete(node);
     }
     wake();
   });
 
-  function observe(node: HTMLElement) {
+  function observe(node: BuildNode) {
     if (observed.has(node)) return;
     observed.add(node);
     observer.observe(node);
   }
 
   const selector = "[data-act]";
-  root.querySelectorAll<HTMLElement>(selector).forEach(observe);
+  root.querySelectorAll<BuildNode>(selector).forEach(observe);
   const mutations = new MutationObserver((records) => {
     for (const record of records) {
       record.addedNodes.forEach((node) => {
         if (!(node instanceof Element)) return;
-        if (node instanceof HTMLElement && node.matches(selector))
+        if (
+          (node instanceof HTMLElement || node instanceof SVGGeometryElement) &&
+          node.matches(selector)
+        )
           observe(node);
-        node.querySelectorAll<HTMLElement>(selector).forEach(observe);
+        node.querySelectorAll<BuildNode>(selector).forEach(observe);
       });
       record.removedNodes.forEach((node) => {
         if (!(node instanceof Element)) return;
-        function unobserve(el: HTMLElement) {
+        function unobserve(el: BuildNode) {
           if (root.contains(el)) return;
           observer.unobserve(el);
           visible.delete(el);
           observed.delete(el);
         }
-        if (node instanceof HTMLElement && node.matches(selector))
+        if (
+          (node instanceof HTMLElement || node instanceof SVGGeometryElement) &&
+          node.matches(selector)
+        )
           unobserve(node);
-        node.querySelectorAll<HTMLElement>(selector).forEach(unobserve);
+        node.querySelectorAll<BuildNode>(selector).forEach(unobserve);
       });
     }
   });
@@ -598,7 +627,28 @@ export function direct(root: HTMLElement, finish: () => void): Director {
       finishOpening();
       wake();
     }
-    const target = event.target.closest<HTMLElement>("[data-act]");
+    const target = event.target.closest<HTMLElement>(
+      "a[data-act], button[data-act]",
+    );
+    const terminalControl = event.target.closest(
+      ".terminal button, .terminal input, .terminal [role=log]",
+    );
+    if (terminalControl) {
+      const panel = terminalControl.closest("[data-draw-panel]");
+      for (const [lane, active] of sectionRuns) {
+        if (panel?.contains(active.node)) {
+          active.run.clear();
+          sectionRuns.delete(lane);
+        }
+      }
+      panel
+        ?.querySelectorAll("[data-frame]")
+        .forEach((frame) => frame.classList.add("placed"));
+      terminalControl
+        .querySelectorAll("[data-act]")
+        .forEach((item) => item.classList.add("placed"));
+      wake();
+    }
     if (target?.matches("a, button")) {
       for (const [lane, active] of sectionRuns) {
         if (active.node === target || target.contains(active.node)) {

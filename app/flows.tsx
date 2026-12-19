@@ -1,3 +1,5 @@
+import { DrawingFrame, DrawingRule } from "./drawing";
+
 export const flows = {
   talentinfra: {
     title: "TalentInfra",
@@ -46,15 +48,22 @@ export type Flow = keyof typeof flows;
 export function Diagram({ name }: { name: Flow }) {
   const { title, steps } = flows[name];
   return (
-    <figure className="diagram" aria-label={title + " architecture"}>
+    <figure
+      className="diagram"
+      aria-label={title + " architecture"}
+      data-draw-panel=""
+    >
+      <DrawingFrame />
       <figcaption>
         <span data-act="type">System flow</span>{" "}
         <span key={title} data-act="type">
           {title}
         </span>
+        <DrawingRule />
       </figcaption>
       <svg
         key={name}
+        className="diagram-flow"
         viewBox="0 0 440 310"
         role="img"
         aria-label={flows[name].description}
@@ -69,7 +78,12 @@ export function Diagram({ name }: { name: Flow }) {
             <circle cx="2" cy="2" r=".8" fill="currentColor" opacity=".25" />
           </pattern>
         </defs>
-        <rect width="440" height="310" fill="url(#pins)" />
+        <rect
+          className="flow-grid"
+          width="440"
+          height="310"
+          fill="url(#pins)"
+        />
         {[
           "M220 52V78",
           "M220 112V126H76V144M220 112V144M220 126H364V144",
@@ -77,7 +91,12 @@ export function Diagram({ name }: { name: Flow }) {
           "M220 244V264",
         ].map((d, i) => (
           <g key={d} stroke="currentColor" fill="none">
-            <path d={d} opacity=".32" />
+            <path
+              data-act="curve"
+              d={d}
+              pathLength="1"
+              className="flow-connector"
+            />
             <path
               className="flow-trace"
               d={d}
@@ -92,8 +111,16 @@ export function Diagram({ name }: { name: Flow }) {
           const width =
             i >= 2 && i <= 4 ? 134 : Math.max(150, label.length * 7.5 + 30);
           return (
-            <g key={label} transform={"translate(" + x + " " + y + ")"}>
+            <g
+              key={label}
+              className="flow-node"
+              data-draw-panel=""
+              transform={"translate(" + x + " " + y + ")"}
+            >
               <rect
+                data-act="curve"
+                data-frame=""
+                pathLength="1"
                 x={-width / 2}
                 y="-17"
                 width={width}
@@ -116,6 +143,13 @@ export function Diagram({ name }: { name: Flow }) {
           );
         })}
       </svg>
+      <p
+        className="diagram-description"
+        key={name + "-description"}
+        data-act="type"
+      >
+        {flows[name].description}
+      </p>
     </figure>
   );
 }

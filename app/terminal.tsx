@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ChevronRight, CornerDownLeft, TerminalSquare } from "lucide-react";
 
+import { DrawingFrame, DrawingRule } from "./drawing";
 import { Diagram, flows, type Flow } from "./flows";
 const stack = {
   languages: "Python · C++ · JavaScript · SQL",
@@ -61,22 +62,26 @@ export function Terminal() {
   }
   return (
     <div className="terminal">
-      <div className="console">
+      <div className="console" data-draw-panel="">
+        <DrawingFrame />
         <div className="term-bar">
-          <TerminalSquare size={16} />{" "}
+          <span data-act="stamp" className="terminal-icon">
+            <TerminalSquare size={16} aria-hidden="true" />
+          </span>
           <strong data-act="type">abhilash@portfolio ~</strong>
-          <span data-act="type">Interactive</span>
+          <span className="terminal-status" data-act="type">
+            Interactive
+          </span>
+          <DrawingRule />
         </div>
         <div className="term-body">
           <div ref={log} role="log" aria-label="Command output" tabIndex={0}>
             {history.map(({ cmd, result }, i) => (
               <div key={i + cmd} className="term-line">
                 <div>
-                  <ChevronRight
-                    size={16}
-                    className="prompt-chevron"
-                    aria-hidden="true"
-                  />{" "}
+                  <span data-act="stamp" className="prompt-chevron">
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </span>{" "}
                   <span data-act="type" className="command">
                     {cmd}
                   </span>
@@ -102,11 +107,10 @@ export function Terminal() {
               run(query);
             }}
           >
-            <ChevronRight
-              size={16}
-              className="prompt-chevron"
-              aria-hidden="true"
-            />
+            <DrawingRule />
+            <span data-act="stamp" className="prompt-chevron">
+              <ChevronRight size={16} aria-hidden="true" />
+            </span>
             <div className="prompt-input">
               <input
                 aria-label="Portfolio command"
@@ -139,14 +143,15 @@ export function Terminal() {
                 </span>
               )}
             </div>
-            <button aria-label="Run command">
+            <button aria-label="Run command" data-act="stamp">
               <CornerDownLeft size={17} />
             </button>
           </form>
         </div>
       </div>
       <Diagram name={flow} />
-      <div className="suggestions">
+      <div className="suggestions" data-draw-panel="">
+        <DrawingFrame />
         <span data-act="type">Try</span>
         {[
           "skills",
@@ -159,11 +164,13 @@ export function Terminal() {
         ].map((cmd) => (
           <button
             key={cmd}
-            data-act="type"
+            className="terminal-chip"
+            data-draw-panel=""
             aria-label={cmd}
             onClick={() => run(cmd)}
           >
-            {cmd}
+            <DrawingFrame rounded={30} />
+            <span data-act="type">{cmd}</span>
           </button>
         ))}
       </div>

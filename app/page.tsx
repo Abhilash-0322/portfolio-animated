@@ -17,7 +17,8 @@ import {
 import { Socials } from "./socials";
 import { Sections } from "./sections";
 import { Portrait } from "./portrait";
-import { defaultSpeed, direct, type Director } from "./director";
+import { direct, type Director } from "./director";
+import { cursorConfig, cursorSpeeds } from "./cursor.config";
 
 const links = ["Work", "Experience", "Stack", "About", "Contact"];
 function Header() {
@@ -118,7 +119,7 @@ export default function Home() {
   const [running, run] = useState(true);
   const [paused, pause] = useState(false);
   const [still, reduce] = useState(false);
-  const [speed, rate] = useState(defaultSpeed);
+  const [speed, rate] = useState<number>(cursorConfig.defaultSpeed);
   const [take, replay] = useState(0);
   useLayoutEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
@@ -233,7 +234,12 @@ export default function Home() {
                   </div>
                   <button
                     onClick={() =>
-                      rate(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)
+                      rate(
+                        cursorSpeeds[
+                          (cursorSpeeds.indexOf(speed) + 1) %
+                            cursorSpeeds.length
+                        ],
+                      )
                     }
                     aria-label="Build speed"
                   >

@@ -8,9 +8,9 @@ Use Node 20 or newer. Install with `npm ci`, then run `npm run dev`. For a produ
 
 ## Review the build
 
-- The opening takes about 19.5 seconds at the default 0.5× speed. Use the playback controls to pause, resume or cycle through 1×, 2× and 0.5×.
+- Set the default cursor speed and the playback speed options in `app/cursor.config.ts`. The multiplier controls cursor travel, typing, and drawing across the page.
 - Scroll, use Skip, or press Escape to finish the opening. The cursors then write text as it enters view. Use Replay build or Alt+Shift+R to start again. The automatic opening respects reduced motion and deep links.
-- Each project has a full case study and links directly in the Work section. In Stack, type `help` or try `trace talentinfra`, `trace quadrant` or `trace solsniff`. These commands display local explanations and diagrams. They do not run shell commands or contact project services.
+- Each project has a full case study and links directly in the Work section. In Stack, the cursors draw the terminal panels and diagrams before filling them in. Type `help` or try `trace talentinfra`, `trace quadrant` or `trace solsniff`. These commands display local explanations and diagrams. They do not run shell commands or contact project services.
 - The sun and moon icons switch themes. The résumé downloads directly, and the contact section offers a mail link and a copy button.
 
 ## Source

@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { cursorConfig, cursorSpeeds } from "../app/cursor.config";
 
-test("the opening runs at half speed and can be paused, sped up, and replayed", async ({
+test("the opening uses the configured speed and can be paused, sped up, and replayed", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   const speed = page.getByLabel("Build speed");
-  await expect(speed).toHaveText("0.5×");
+  await expect(speed).toHaveText(cursorConfig.defaultSpeed + "×");
   const first = page.locator("[data-build=first]");
   await expect(first).toHaveText(/^Ab[ih]?$/);
   await page.getByLabel("Pause build").click();
@@ -16,10 +17,14 @@ test("the opening runs at half speed and can be paused, sped up, and replayed", 
   await page.waitForTimeout(500);
   await expect(first).toHaveText(partial!);
   await expect(page.locator("output")).toHaveText(progress!);
+  const next =
+    cursorSpeeds[
+      (cursorSpeeds.indexOf(cursorConfig.defaultSpeed) + 1) %
+        cursorSpeeds.length
+    ];
   await speed.click();
-  await expect(speed).toHaveText("1×");
-  await speed.click();
-  await expect(speed).toHaveText("2×");
+  await expect(speed).toHaveText(next + "×");
+  while ((await speed.textContent()) !== "2×") await speed.click();
   await page.getByLabel("Resume build").click();
   await expect(page.locator(".pointer")).toHaveCount(6);
   await expect(page.locator("[data-orbit='0']")).toHaveAttribute(
@@ -83,6 +88,31 @@ test("scrolling past the opening lets agents type inline case studies and experi
   await page.getByLabel("Switch to light theme").click();
   await expect(page.locator("html")).toHaveClass("light");
   await page.getByLabel("Switch to dark theme").click();
+});
+
+test("agents draw the terminal layout before typing its contents", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  const terminal = page.locator(".terminal");
+  const frame = terminal.locator(".console > .drawing-frame rect");
+  const title = terminal.locator(".term-bar strong");
+  const graphFrame = terminal.locator(".diagram > .drawing-frame rect");
+  const connector = terminal.locator(".flow-connector").first();
+
+  await expect(frame).toHaveCSS("opacity", "0");
+  await expect(connector).toHaveCSS("opacity", "0");
+  await page.getByRole("link", { name: "Stack", exact: true }).click();
+  await expect(frame).toHaveAttribute("style", /stroke-dashoffset: 0\.\d+/, {
+    timeout: 8000,
+  });
+  await expect(title).toHaveCSS("opacity", "0");
+  await expect(frame).toHaveClass("placed", { timeout: 8000 });
+  await expect(title).toHaveCSS("opacity", "1", { timeout: 12000 });
+  await expect(title).toHaveText("abhilash@portfolio ~");
+  await expect(graphFrame).toHaveClass("placed");
+  await expect(connector).toHaveClass(/\bplaced\b/, { timeout: 14000 });
 });
 
 test("reduced motion exposes all project details, terminal, copy, and download", async ({
