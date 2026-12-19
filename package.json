@@ -2,9 +2,9 @@
   "name": "abhilash-portfolio",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 -p 5161",
+    "dev": "next dev --hostname 127.0.0.1 -p 5162",
     "build": "next build",
-    "start": "serve atelier-out -l tcp://127.0.0.1:5161",
+    "start": "serve atelier-full-out -l tcp://127.0.0.1:5162",
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "format": "prettier --write app/*.tsx app/*.ts app/*.css tests/*.ts playwright.config.ts"

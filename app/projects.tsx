@@ -1,5 +1,4 @@
-import { ArrowUpRight, ArrowRight, Github, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowUpRight, Github } from "lucide-react";
 
 const projects = [
   {
@@ -166,88 +165,49 @@ function Visual({ index }: { index: number }) {
 }
 
 export function Projects() {
-  const [index, select] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const current = projects[index];
-  const open = (i: number) => {
-    select(i);
-    dialog.current?.showModal();
-  };
   return (
-    <>
-      <div className="grid md:grid-cols-2 gap-6 featured">
-        {projects.slice(0, 2).map((p, i) => (
-          <button
-            key={p.name}
-            className="card"
-            data-cue=""
-            onClick={() => open(i)}
-          >
-            <Visual index={i} />
-            <div className="card-copy">
-              <h3 data-act="type">
-                {p.name}
-                <ArrowUpRight />
-              </h3>
-              <p>{p.summary}</p>
-              <div className="tags">
-                {p.tools.slice(0, 4).map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
-      <div className="rows">
-        {projects.slice(2).map((p, i) => (
-          <button key={p.name} data-cue="" onClick={() => open(i + 2)}>
-            <strong data-act="type">{p.name}</strong>
-            <span data-act="type">{p.title}</span>
-            <ArrowRight size={20} />
-          </button>
-        ))}
-      </div>
-      <dialog
-        ref={dialog}
-        aria-labelledby="project-name"
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div className="case">
-          <button
-            className="close"
-            aria-label="Close project"
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
-          <p className="eyebrow">{current.title}</p>
-          <h2 id="project-name">{current.name}</h2>
-          <p>{current.summary}</p>
-          <p>{current.detail}</p>
-          <div className="tags">
-            {current.tools.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
+    <div className="project-list">
+      {projects.map((project, index) => (
+        <article
+          className="project"
+          key={project.repo}
+          aria-labelledby={"project-" + project.repo}
+        >
+          <div className="project-heading">
+            <p className="eyebrow" data-act="type">
+              {project.title}
+            </p>
+            <h3 id={"project-" + project.repo} data-act="type">
+              {project.name}
+            </h3>
           </div>
-          <div className="actions flex flex-wrap">
-            <a
-              className="btn primary"
-              href={"https://github.com/Abhilash-0322/" + current.repo}
-            >
-              <Github size={17} />
-              Repository
-            </a>
-            {current.live && (
-              <a className="btn" href={current.live}>
-                Live site <ArrowUpRight size={16} />
+          <div className="project-detail">
+            <p data-act="type">{project.summary}</p>
+            <p data-act="type">{project.detail}</p>
+            <ul className="tags" aria-label="Technologies">
+              {project.tools.map((tool) => (
+                <li key={tool} data-act="type">
+                  {tool}
+                </li>
+              ))}
+            </ul>
+            <div className="project-links">
+              <a
+                data-act="type"
+                href={"https://github.com/Abhilash-0322/" + project.repo}
+              >
+                <Github size={17} aria-hidden="true" /> Repository
               </a>
-            )}
+              {project.live && (
+                <a data-act="type" href={project.live}>
+                  Live site <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+            {index < 2 && <Visual index={index} />}
           </div>
-        </div>
-      </dialog>
-    </>
+        </article>
+      ))}
+    </div>
   );
 }

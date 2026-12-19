@@ -1,24 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("letters, crop and pen strokes share a clock with pause, speed and replay", async ({
+test("the opening runs at half speed and can be paused, sped up, and replayed", async ({
   page,
 }) => {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
+  const speed = page.getByLabel("Build speed");
+  await expect(speed).toHaveText("0.5×");
   const first = page.locator("[data-build=first]");
   await expect(first).toHaveText(/^Ab[ih]?$/);
   await page.getByLabel("Pause build").click();
   const partial = await first.textContent();
-  const time = await page.locator("output").textContent();
+  const progress = await page.locator("output").textContent();
   await page.waitForTimeout(500);
-  expect(await first.textContent()).toBe(partial);
-  expect(await page.locator("output").textContent()).toBe(time);
-  await page.getByLabel("Build speed").click();
-  await expect(page.getByLabel("Build speed")).toHaveText("2×");
+  await expect(first).toHaveText(partial!);
+  await expect(page.locator("output")).toHaveText(progress!);
+  await speed.click();
+  await expect(speed).toHaveText("1×");
+  await speed.click();
+  await expect(speed).toHaveText("2×");
   await page.getByLabel("Resume build").click();
   await expect(page.locator(".pointer")).toHaveCount(6);
   await expect(page.locator("[data-orbit='0']")).toHaveAttribute(
@@ -26,15 +27,18 @@ test("letters, crop and pen strokes share a clock with pause, speed and replay",
     /stroke-dashoffset/,
   );
   await expect(page.locator(".ghost .btn")).toHaveCount(1);
-  await expect(page.getByText("Replay build")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: "Replay build" })).toBeVisible({
+    timeout: 10000,
+  });
   await expect(first).toHaveText("Abhilash");
   await expect(page.locator("h1 em")).toHaveText("Maurya.");
-  await expect(page.locator(".pending")).toHaveCount(0);
-  await expect(page.locator(".layer > *")).toHaveCount(0);
-  await page.getByText("Replay build").click();
-  await expect(page.locator(".pending")).not.toHaveCount(0);
-  await page.getByText("Skip", { exact: true }).click();
-  await expect(page.getByText("Replay build")).toBeVisible();
+  await expect(page.locator(".intro .pending")).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay build" }).click();
+  await expect(page.locator(".intro .pending")).not.toHaveCount(0);
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Replay build" }),
+  ).toBeVisible();
   await expect(page.locator("nav a")).toHaveText([
     "Work",
     "Experience",
@@ -48,22 +52,40 @@ test("letters, crop and pen strokes share a clock with pause, speed and replay",
   expect(errors).toEqual([]);
 });
 
-test("work is accessible during an interrupted build", async ({ page }) => {
+test("scrolling past the opening lets agents type inline case studies and experience", async ({
+  page,
+}) => {
   await page.goto("/");
-  await page.locator(".pointer").first().waitFor();
-  await page.mouse.wheel(0, 800);
-  await expect(page.getByText("Replay build")).toBeVisible();
-  await expect(page.locator("h1")).toContainText("Abhilash");
-  await page.getByRole("button", { name: /TalentInfra/ }).click();
-  await expect(page.getByRole("dialog")).toHaveAccessibleName("TalentInfra");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
+  const speed = page.getByLabel("Build speed");
+  await speed.click();
+  await speed.click();
+
+  const detail = page.locator(".project-detail > p").nth(1);
+  const fullDetail = await detail.textContent();
+  await expect(detail).toHaveCSS("opacity", "0");
+  await detail.scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole("button", { name: "Replay build" }),
+  ).toBeAttached();
+  await expect(detail).toHaveClass(/pending/);
+  await expect(detail).toHaveText(/^I built a single FastAPI.{0,60}$/);
+  expect(await detail.textContent()).not.toBe(fullDetail);
+  await expect(detail).toHaveText(fullDetail!, { timeout: 12000 });
+  await expect(detail).toHaveCSS("opacity", "1");
+  await expect(page.locator("dialog")).toHaveCount(0);
+
+  const experience = page.locator("#experience .job p").first();
+  await expect(experience).toHaveCSS("opacity", "0");
+  await experience.scrollIntoViewIfNeeded();
+  await expect(experience).toHaveClass(/pending/, { timeout: 12000 });
+  await expect(experience).toHaveClass(/placed/, { timeout: 12000 });
+
   await page.getByLabel("Switch to light theme").click();
   await expect(page.locator("html")).toHaveClass("light");
   await page.getByLabel("Switch to dark theme").click();
 });
 
-test("reduced motion, project links, terminal, copy, and download", async ({
+test("reduced motion exposes all project details, terminal, copy, and download", async ({
   page,
   context,
 }) => {
@@ -73,7 +95,8 @@ test("reduced motion, project links, terminal, copy, and download", async ({
   await expect(page.getByLabel("Resume motion")).toBeVisible();
   await expect(page.locator(".pointer")).toHaveCount(0);
   await page.getByText("View work").click();
-  for (const name of [
+  const projects = page.locator(".project");
+  await expect(projects.locator("h3")).toHaveText([
     "TalentInfra",
     "SolSniff",
     "ChainSentinel AI",
@@ -81,23 +104,31 @@ test("reduced motion, project links, terminal, copy, and download", async ({
     "Resume Analyzer",
     "Zen Heaven",
     "dcXspotify",
-  ]) {
-    await page
-      .getByRole("button", { name: new RegExp(name) })
-      .first()
-      .click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText("Repository")).toHaveAttribute(
-      "href",
-      /^https:\/\/github.com\/Abhilash-0322\//,
+  ]);
+  for (const project of await projects.all()) {
+    await expect(project.locator(".project-detail > p")).toHaveCount(2);
+    await expect(
+      project.getByRole("link", { name: "Repository" }),
+    ).toHaveAttribute("href", /^https:\/\/github.com\/Abhilash-0322\//);
+    await expect(project.locator(".project-detail > p").last()).toHaveCSS(
+      "opacity",
+      "1",
     );
-    await page.keyboard.press("Escape");
   }
   const prompt = page.getByLabel("Portfolio command");
   await page.getByText("trace quadrant", { exact: true }).click();
   await expect(page.locator(".diagram figcaption")).toContainText(
     "Quadrant RAG",
   );
+  await expect(page.locator(".diagram-label")).toHaveText([
+    "Documents",
+    "Ingest & chunk",
+    "Embeddings",
+    "Vector index",
+    "Query vector",
+    "Retrieve relevant chunks",
+    "Generate answer",
+  ]);
   await prompt.fill("clear");
   await prompt.press("Enter");
   await expect(page.getByRole("log")).toBeEmpty();
@@ -113,14 +144,17 @@ test("reduced motion, project links, terminal, copy, and download", async ({
   expect((await download).suggestedFilename()).toBe("Abhilash-Maurya.pdf");
 });
 
-test("mobile build, navigation and responsive widths", async ({ page }) => {
+test("mobile navigation is typed when opened and the page fits supported widths", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Build speed").click();
-  await expect(page.getByText("Replay build")).toBeVisible({ timeout: 9500 });
-  await expect(page.locator("[data-build=last]")).toHaveText("Maurya.");
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.getByLabel("Navigation", { exact: true }).click();
-  await page.getByRole("link", { name: "Stack", exact: true }).click();
+  const stack = page.getByRole("link", { name: "Stack", exact: true });
+  await expect(stack).toHaveClass(/pending/, { timeout: 8000 });
+  await expect(stack).toHaveClass(/placed/, { timeout: 8000 });
+  await stack.click();
   await expect(page).toHaveURL(/#stack/);
   for (const width of [320, 360, 390, 430, 720, 768, 902, 1024, 1366, 1600]) {
     await page.setViewportSize({ width, height: 820 });

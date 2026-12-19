@@ -1,6 +1,7 @@
 // One playback clock for lettering, crop handles, guide lines and SVG paths.
 // The last tight sequence of low hits in the reference is about 560 ms apart.
 const beat = 560;
+export const defaultSpeed = 0.5;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (x: number) => x * x * (3 - 2 * x);
 type Point = { x: number; y: number };
@@ -12,7 +13,10 @@ type Task = {
   to: number;
   lane: number;
 };
-type Run = { tick: (time: number) => boolean; clear: () => void };
+type Run = {
+  tick: (time: number) => boolean;
+  clear: (complete?: boolean) => void;
+};
 export interface Director {
   start: () => void;
   skip: () => void;
@@ -140,8 +144,8 @@ function letterpress(node: HTMLElement) {
       length++;
     }
   }
-  node.style.width = bounds.width + "px";
-  node.style.height = bounds.height + "px";
+  node.style.width = node.offsetWidth + "px";
+  node.style.height = node.offsetHeight + "px";
   return (progress: number) => {
     const n =
       progress === 1
@@ -181,7 +185,7 @@ function bend(start: Point, target: Point, p: number, side: number) {
 function perform(
   layer: HTMLElement,
   plan: Task[],
-  guide: (p: number) => void,
+  guide?: (p: number) => void,
 ): Run {
   const length = Math.max(...plan.map((t) => t.to)) + 0.8;
   const lanes = Array.from(new Set(plan.map((t) => t.lane))).map((index) => {
@@ -205,7 +209,7 @@ function perform(
       };
       let write: ReturnType<typeof letterpress> | undefined;
       let done = false;
-      const restore = () => {
+      const restore = (complete = true) => {
         if (done) return;
         done = true;
         write?.(1);
@@ -219,7 +223,7 @@ function perform(
         ])
           node.style.removeProperty(key);
         node.classList.remove("pending");
-        node.classList.add("placed");
+        if (complete) node.classList.add("placed");
       };
       node.classList.add("pending");
       const travel = Math.min((to - from) * 0.45, i ? 0.86 : 1.1);
@@ -357,8 +361,8 @@ function perform(
           );
         } else pointer.hide();
       },
-      clear() {
-        items.forEach((t) => t.restore());
+      clear(complete: boolean) {
+        items.forEach((t) => t.restore(complete));
         pointer.clear();
       },
     };
@@ -367,11 +371,11 @@ function perform(
     tick(ms) {
       const t = ms / beat;
       lanes.forEach((l) => l.tick(t));
-      guide(clamp(t / length));
+      guide?.(clamp(t / length));
       return t >= length;
     },
-    clear() {
-      lanes.forEach((l) => l.clear());
+    clear(complete = true) {
+      lanes.forEach((l) => l.clear(complete));
     },
   };
 }
@@ -395,9 +399,11 @@ function opening(root: HTMLElement) {
   assign("frame", "place", 2, 3.4, 6.45);
   assign("photo", "crop", 2, 6.45, 11.8);
   assign("bio", "type", 0, 7.6, 14.2);
-  assign("work", "place", 1, 12.1, 14.45);
+  assign("work", "type", 1, 11.7, 14.15);
   assign("contact", "copy", 1, 14.5, 16.6);
-  assign("resume", "place", 3, 7.7, 9.45);
+  assign("resume", "type", 3, 7.7, 9.45);
+  assign("building", "type", 5, 0.15, 1.55);
+  assign("skip-label", "type", 5, 1.58, 2.85);
   root.querySelectorAll<HTMLElement>("[data-build=nav]").forEach((node, i) => {
     if (node.offsetWidth)
       tasks.push({
@@ -433,89 +439,176 @@ export function direct(root: HTMLElement, finish: () => void): Director {
   const layer = root.querySelector<HTMLElement>(".layer")!;
   const bar = root.querySelector<HTMLElement>(".progress i");
   const output = root.querySelector("output");
-  let speed = 1,
-    paused = false,
-    still = false,
-    ended = false,
-    raf = 0,
-    last = 0;
-  const active = new Map<Element, { sequence: Run; ms: number }>();
-  const close = (node: Element) => {
-    active.get(node)?.sequence.clear();
-    active.delete(node);
-    if (node === root && !ended) {
-      root.style.removeProperty("--exposure");
-      ended = true;
-      finish();
+  const header = root.querySelector("header")!;
+  let speed = defaultSpeed;
+  let paused = false;
+  let still = false;
+  let ended = false;
+  let raf = 0;
+  let last = 0;
+  let openingRun: Run | undefined;
+  let elapsed = 0;
+  const sectionRuns = new Map<
+    number,
+    { node: HTMLElement; run: Run; time: number }
+  >();
+  const visible = new Set<HTMLElement>();
+  const observed = new WeakSet<HTMLElement>();
+
+  function finishOpening() {
+    if (ended) return;
+    openingRun?.clear();
+    openingRun = undefined;
+    root.style.removeProperty("--exposure");
+    ended = true;
+    finish();
+  }
+
+  function inView(node: HTMLElement) {
+    if (!root.contains(node) || !visible.has(node)) return false;
+    const rect = node.getBoundingClientRect();
+    if (header.contains(node)) return rect.width > 0 && rect.height > 0;
+    return rect.bottom > header.offsetHeight && rect.top < innerHeight;
+  }
+
+  function fillAvailableLanes() {
+    const ready = [...visible]
+      .filter((node) => !node.matches(".placed, .pending") && inView(node))
+      .sort((a, b) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1,
+      );
+    const laneCount = innerWidth <= 720 ? 3 : 5;
+    for (let lane = 0; lane < laneCount; lane++) {
+      if (sectionRuns.has(lane)) continue;
+      const node = ready.shift();
+      if (!node) break;
+      const tool = node.dataset.act as Target;
+      const from = lane * 0.15;
+      const duration =
+        tool === "type"
+          ? Math.max(1.45, 0.9 + (node.textContent?.trim().length ?? 0) / 24)
+          : 2.25;
+      const task = { node, tool, from, to: from + duration, lane };
+      sectionRuns.set(lane, { node, run: perform(layer, [task]), time: 0 });
     }
-  };
+  }
+
+  function clearSectionRuns(complete: boolean) {
+    sectionRuns.forEach(({ run }) => run.clear(complete));
+    sectionRuns.clear();
+  }
+
   function draw(now: number) {
-    const dt = last ? Math.min(80, now - last) * speed : 0;
+    raf = 0;
+    const step = last ? Math.min(80, now - last) * speed : 0;
     last = now;
-    for (const [node, run] of active) {
-      if (node !== root) {
-        const r = node.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight || still) {
-          close(node);
-          continue;
+    if (paused || still) return;
+
+    if (openingRun) {
+      if (openingRun.tick((elapsed += step))) {
+        finishOpening();
+        wake();
+      }
+    } else if (ended) {
+      for (const [lane, active] of sectionRuns) {
+        if (!inView(active.node)) {
+          active.run.clear(false);
+          sectionRuns.delete(lane);
+        } else if (active.run.tick((active.time += step))) {
+          active.run.clear();
+          sectionRuns.delete(lane);
         }
       }
-      if (!paused && run.sequence.tick((run.ms += dt))) close(node);
+      fillAvailableLanes();
     }
-    raf = active.size && !paused ? requestAnimationFrame(draw) : 0;
+    if (openingRun || sectionRuns.size) wake();
   }
+
   function wake() {
-    if (!raf && active.size) {
-      last = 0;
-      raf = requestAnimationFrame(draw);
-    }
+    if (!raf && !paused && !still) raf = requestAnimationFrame(draw);
   }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const node = entry.target as HTMLElement;
-        observer.unobserve(node);
-        if (still || !ended || node.getBoundingClientRect().top < 50) continue;
-        const tasks: Task[] = [];
-        node.querySelectorAll<HTMLElement>("[data-act]").forEach((el, i) => {
-          const tool = el.dataset.act as Target;
-          const from = (i % 2) * 0.35 + Math.floor(i / 2) * 2;
-          tasks.push({
-            node: el,
-            lane: i % 2,
-            tool,
-            from,
-            to: from + (tool === "type" ? 2 : 1.72),
-          });
-        });
-        if (tasks.length)
-          active.set(node, {
-            sequence: perform(layer, tasks, () => {}),
-            ms: 0,
-          });
-      }
-      wake();
-    },
-    { rootMargin: "0px 0px -4% 0px" },
-  );
-  root.querySelectorAll("[data-cue]").forEach((el) => observer.observe(el));
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const node = entry.target as HTMLElement;
+      if (entry.isIntersecting) visible.add(node);
+      else visible.delete(node);
+    }
+    wake();
+  });
+
+  function observe(node: HTMLElement) {
+    if (observed.has(node)) return;
+    observed.add(node);
+    observer.observe(node);
+  }
+
+  const selector = "[data-act]";
+  root.querySelectorAll<HTMLElement>(selector).forEach(observe);
+  const mutations = new MutationObserver((records) => {
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) return;
+        if (node instanceof HTMLElement && node.matches(selector))
+          observe(node);
+        node.querySelectorAll<HTMLElement>(selector).forEach(observe);
+      });
+      record.removedNodes.forEach((node) => {
+        if (!(node instanceof Element)) return;
+        function unobserve(el: HTMLElement) {
+          if (root.contains(el)) return;
+          observer.unobserve(el);
+          visible.delete(el);
+          observed.delete(el);
+        }
+        if (node instanceof HTMLElement && node.matches(selector))
+          unobserve(node);
+        node.querySelectorAll<HTMLElement>(selector).forEach(unobserve);
+      });
+    }
+  });
+  // Terminal results and responsive navigation can enter after the opening.
+  mutations.observe(root, { childList: true, subtree: true });
+
   const skip = () => {
-    root.style.removeProperty("--exposure");
-    close(root);
-    for (const node of active.keys()) close(node);
+    finishOpening();
+    clearSectionRuns(true);
+    // Escape also finishes the text currently on screen.
+    visible.forEach((node) => node.classList.add("placed"));
   };
   const scroll = () => {
-    if (!ended && scrollY > 55) close(root);
+    if (!ended && scrollY > 55) finishOpening();
+    wake();
   };
   const resize = () => {
-    if (active.size) skip();
+    if (openingRun) finishOpening();
+    // Active text must be measured again after its line breaks change.
+    clearSectionRuns(false);
+    wake();
   };
-  const touch = (e: Event) => {
-    if (!(e.target instanceof Element)) return;
-    const chunk = e.target.closest("[data-cue]");
-    if (chunk) close(chunk);
-    if (e.target.closest(".pending, .assembling nav a")) close(root);
+  const touch = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    if (
+      !ended &&
+      !event.target.closest(".skip-build") &&
+      event.target.closest("[data-build], .menu, .skip")
+    ) {
+      finishOpening();
+      wake();
+    }
+    const target = event.target.closest<HTMLElement>("[data-act]");
+    if (target?.matches("a, button")) {
+      for (const [lane, active] of sectionRuns) {
+        if (active.node === target || target.contains(active.node)) {
+          active.run.clear();
+          sectionRuns.delete(lane);
+        }
+      }
+      target.classList.add("placed");
+      wake();
+    }
   };
   window.addEventListener("scroll", scroll, { passive: true });
   window.addEventListener("resize", resize);
@@ -523,22 +616,26 @@ export function direct(root: HTMLElement, finish: () => void): Director {
   root.addEventListener("pointerdown", touch);
   return {
     start() {
-      if (ended || !root.classList.contains("assembling") || still) {
-        skip();
+      if (ended) return;
+      if (!root.classList.contains("assembling") || still) {
+        finishOpening();
+        wake();
         return;
       }
-      const sequence = perform(layer, opening(root), (p) => {
+      openingRun = perform(layer, opening(root), (p) => {
         if (bar) bar.style.transform = "scaleX(" + p + ")";
         const percent = String(Math.round(100 * p)).padStart(2, "0") + "%";
         if (output && output.textContent !== percent)
           output.textContent = percent;
         root.style.setProperty("--exposure", String(clamp((p - 0.49) * 3)));
       });
-      active.set(root, { sequence, ms: 0 });
+      elapsed = 0;
+      last = 0;
       wake();
     },
     skip,
     settings(s, p, m) {
+      if (paused !== p || still !== m) last = 0;
       speed = s;
       paused = p;
       still = m;
@@ -548,8 +645,10 @@ export function direct(root: HTMLElement, finish: () => void): Director {
     dispose() {
       ended = true;
       observer.disconnect();
+      mutations.disconnect();
       cancelAnimationFrame(raf);
-      for (const node of active.keys()) close(node);
+      openingRun?.clear();
+      clearSectionRuns(true);
       root
         .querySelectorAll(".placed")
         .forEach((el) => el.classList.remove("placed"));

@@ -1,16 +1,16 @@
 # Abhilash Maurya · Portfolio
 
-A monochrome Next.js 14 portfolio on port 5161. The motion is silent. Six animated pointers assemble the hero, and smaller groups edit the page as each section enters view.
+A monochrome Next.js 14 portfolio on port 5162. The motion is silent. Six animated pointers assemble the hero, and smaller groups edit the page as each section enters view.
 
 ## Run locally
 
-Use Node 20 or newer. Install with `npm ci`, then run `npm run dev`. For a production preview, stop the dev server, run `npm run build`, then run `npm start`. The default address is http://127.0.0.1:5161. Deploy the contents of `atelier-out/` at a domain root.
+Use Node 20 or newer. Install with `npm ci`, then run `npm run dev`. For a production preview, stop the dev server, run `npm run build`, then run `npm start`. The default address is http://127.0.0.1:5162. Deploy the contents of `atelier-full-out/` at a domain root.
 
 ## Review the build
 
-- The sequence takes about 9.7 seconds at 1× speed. Use the playback controls to pause, resume or cycle through 1×, 2× and 0.5×.
-- Scroll, use Skip, or press Escape to reveal the page immediately. Use Replay build or Alt+Shift+R to start again. The automatic opening respects reduced motion and deep links.
-- Open a project for implementation details and links. In Stack, type `help` or try `trace talentinfra`, `trace quadrant` or `trace solsniff`. These commands display local explanations and diagrams. They do not run shell commands or contact project services.
+- The opening takes about 19.5 seconds at the default 0.5× speed. Use the playback controls to pause, resume or cycle through 1×, 2× and 0.5×.
+- Scroll, use Skip, or press Escape to finish the opening. The cursors then write text as it enters view. Use Replay build or Alt+Shift+R to start again. The automatic opening respects reduced motion and deep links.
+- Each project has a full case study and links directly in the Work section. In Stack, type `help` or try `trace talentinfra`, `trace quadrant` or `trace solsniff`. These commands display local explanations and diagrams. They do not run shell commands or contact project services.
 - The sun and moon icons switch themes. The résumé downloads directly, and the contact section offers a mail link and a copy button.
 
 ## Source

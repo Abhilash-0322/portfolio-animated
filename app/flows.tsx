@@ -48,7 +48,10 @@ export function Diagram({ name }: { name: Flow }) {
   return (
     <figure className="diagram" aria-label={title + " architecture"}>
       <figcaption>
-        System flow <span>{title}</span>
+        <span data-act="type">System flow</span>{" "}
+        <span key={title} data-act="type">
+          {title}
+        </span>
       </figcaption>
       <svg
         key={name}
@@ -100,14 +103,15 @@ export function Diagram({ name }: { name: Flow }) {
                 stroke="currentColor"
                 strokeOpacity=".38"
               />
-              <text
-                textAnchor="middle"
-                fill={i === 6 ? "var(--paper)" : "currentColor"}
-                fontSize="12"
-                y="4"
-              >
-                {label}
-              </text>
+              <foreignObject x={-width / 2} y="-17" width={width} height="34">
+                <div
+                  className={
+                    "diagram-label" + (i === 6 ? " diagram-result" : "")
+                  }
+                >
+                  <span data-act="type">{label}</span>
+                </div>
+              </foreignObject>
             </g>
           );
         })}

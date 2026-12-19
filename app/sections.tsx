@@ -14,20 +14,15 @@ const profiles = [
 function Chapter({
   id,
   heading,
-  number,
   children,
 }: {
   id: string;
   heading: string;
-  number: string;
   children: React.ReactNode;
 }) {
   return (
     <section id={id} className="wrap chapter">
-      <div className="chapter-title" data-cue="">
-        <div data-act="stamp" className="eyebrow">
-          / 0{number}
-        </div>
+      <div className="chapter-title">
         <h2 data-act="type">{heading}</h2>
       </div>
       {children}
@@ -51,7 +46,7 @@ function Contact() {
   }
   return (
     <>
-      <div data-cue="" className="contact-line flex items-center">
+      <div className="contact-line flex items-center">
         <a data-act="type" href={"mailto:" + email}>
           <Mail size={23} />
           {email}
@@ -61,12 +56,18 @@ function Contact() {
         </button>
       </div>
       <div className="feedback" role="status">
-        {feedback}
+        {feedback && (
+          <span key={feedback} data-act="type">
+            {feedback}
+          </span>
+        )}
       </div>
       <footer>
         <Socials />
-        <span>© {new Date().getFullYear()} Abhilash Maurya</span>
-        <a href="#home">
+        <span data-act="type">
+          © {new Date().getFullYear()} Abhilash Maurya
+        </span>
+        <a data-act="type" href="#home">
           Back to top <ArrowUp size={15} />
         </a>
       </footer>
@@ -74,53 +75,53 @@ function Contact() {
   );
 }
 
-export function Sections({ paused }: { paused: boolean }) {
+export function Sections() {
   return (
     <>
-      <Chapter id="work" heading="Selected projects" number="1">
+      <Chapter id="work" heading="Selected projects">
         <Projects />
       </Chapter>
-      <Chapter id="experience" heading="Experience" number="2">
-        <article className="job" data-cue="">
+      <Chapter id="experience" heading="Experience">
+        <article className="job">
           <div>
             <h3 data-act="type">Spearmint Technologies</h3>
-            <small>Aug 2026 · Remote · Part-time</small>
+            <small data-act="type">Aug 2026 · Remote · Part-time</small>
           </div>
           <div>
             <h3 data-act="type">AI Engineer Intern</h3>
-            <p>
+            <p data-act="type">
               I spent a month working on voice and agent features with a remote
               engineering team.
             </p>
             <ul>
-              <li>
+              <li data-act="type">
                 <strong>Voice pipelines.</strong> I helped build text-to-speech
                 pipelines for converting generated text into spoken responses.
               </li>
-              <li>
+              <li data-act="type">
                 <strong>Data and fine-tuning.</strong> I gathered source
                 material through web scraping and helped fine-tune AI models.
               </li>
-              <li>
+              <li data-act="type">
                 <strong>Agent development.</strong> I collaborated with the
                 engineering team on agent workflows built with Hermes Agent.
               </li>
             </ul>
           </div>
         </article>
-        <article className="job" data-cue="">
+        <article className="job">
           <div>
             <h3 data-act="type">Innogeeks Club, KIET</h3>
-            <small>Nov 2023 – Present · Ghaziabad</small>
+            <small data-act="type">Nov 2023 – Present · Ghaziabad</small>
           </div>
           <div>
             <h3 data-act="type">AI/ML Coordinator</h3>
-            <p>
+            <p data-act="type">
               I led at least five AI and full-stack projects from API and
               database design through deployment. At hackathons, I coordinated
               teams of three to six developers and reviewed their designs.
             </p>
-            <p>
+            <p data-act="type">
               I’ve also mentored at least six developers in Python, FastAPI, and
               machine learning, helping them bring their first prototypes to a
               demo.
@@ -128,56 +129,58 @@ export function Sections({ paused }: { paused: boolean }) {
           </div>
         </article>
       </Chapter>
-      <Chapter id="stack" heading="Technical skills" number="3">
-        <Terminal paused={paused} />
+      <Chapter id="stack" heading="Technical skills">
+        <Terminal />
       </Chapter>
-      <Chapter id="about" heading="About me" number="4">
+      <Chapter id="about" heading="About me">
         <div className="about-grid">
-          <aside data-cue="">
+          <aside>
             <span data-act="type">
               <MapPin size={16} />
               Delhi NCR, India
             </span>
-            <p>
+            <p data-act="type">
               KIET Group of Institutions
               <br />
               Information Technology · 2027
             </p>
           </aside>
           <div>
-            <h3>I’m Abhilash, a backend and AI engineer based in Ghaziabad.</h3>
-            <p>
+            <h3 data-act="type">
+              I’m Abhilash, a backend and AI engineer based in Ghaziabad.
+            </h3>
+            <p data-act="type">
               I like working on what happens between a request and a response.
               That might mean deciding which documents an AI agent should
               retrieve, how to stream a result, or how to deploy the service
               behind it.
             </p>
-            <p>
+            <p data-act="type">
               I’m studying Information Technology at KIET Group of Institutions,
               graduating in 2027. I hold the AWS Certified Cloud Practitioner
               and Google AI Essentials certifications.
             </p>
-            <h4>Highlights</h4>
+            <h4 data-act="type">Highlights</h4>
             <ul>
-              <li>
+              <li data-act="type">
                 Won a solo AI agent hackathon track with 500+ participants.
               </li>
-              <li>
+              <li data-act="type">
                 Part of the MLH Solana track winning team at Brainwave, AIMS
                 DTU.
               </li>
-              <li>
+              <li data-act="type">
                 Co-inventor on an IoT and AI telemedicine patent application,
                 published in India in April 2025 (202511018153A).
               </li>
-              <li>
+              <li data-act="type">
                 Contributed to OpenClaw and Gemini CLI, and participated in
                 GSSOC and Hacktoberfest.
               </li>
             </ul>
             <div className="profiles flex flex-wrap">
               {profiles.map(([label, url]) => (
-                <a href={url} key={label}>
+                <a data-act="type" href={url} key={label}>
                   {label}
                   <ArrowUpRight size={14} />
                 </a>
@@ -186,7 +189,7 @@ export function Sections({ paused }: { paused: boolean }) {
           </div>
         </div>
       </Chapter>
-      <Chapter id="contact" heading="Get in touch" number="5">
+      <Chapter id="contact" heading="Get in touch">
         <Contact />
       </Chapter>
     </>

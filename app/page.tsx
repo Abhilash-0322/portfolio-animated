@@ -17,7 +17,7 @@ import {
 import { Socials } from "./socials";
 import { Sections } from "./sections";
 import { Portrait } from "./portrait";
-import { direct, type Director } from "./director";
+import { defaultSpeed, direct, type Director } from "./director";
 
 const links = ["Work", "Experience", "Stack", "About", "Contact"];
 function Header() {
@@ -67,6 +67,8 @@ function Header() {
           {links.map((link) => (
             <a
               data-build="nav"
+              data-act="type"
+              aria-label={link}
               key={link}
               href={"#" + link.toLowerCase()}
               onClick={() => toggle(false)}
@@ -116,7 +118,7 @@ export default function Home() {
   const [running, run] = useState(true);
   const [paused, pause] = useState(false);
   const [still, reduce] = useState(false);
-  const [speed, rate] = useState(1);
+  const [speed, rate] = useState(defaultSpeed);
   const [take, replay] = useState(0);
   useLayoutEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
@@ -168,13 +170,7 @@ export default function Home() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") engine.current?.skip();
-      if (
-        e.altKey &&
-        e.shiftKey &&
-        e.code === "KeyR" &&
-        !document.querySelector("dialog[open]")
-      )
-        again();
+      if (e.altKey && e.shiftKey && e.code === "KeyR" && !e.repeat) again();
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -185,7 +181,8 @@ export default function Home() {
       className={
         "studio" +
         (running ? " assembling" : "") +
-        (still || paused ? " still" : "")
+        (still || paused ? " still" : "") +
+        (still ? " motion-off" : "")
       }
     >
       <a className="skip" href="#work">
@@ -230,7 +227,7 @@ export default function Home() {
                     {paused ? <Play size={15} /> : <Pause size={15} />}
                   </button>
                   <div className="progress">
-                    <span>Building</span>
+                    <span data-build="building">Building</span>
                     <i />
                     <output aria-live="off">00%</output>
                   </div>
@@ -244,16 +241,18 @@ export default function Home() {
                   </button>
                   <button
                     className="skip-build"
+                    aria-label="Skip"
                     onClick={() => engine.current?.skip()}
                   >
-                    Skip <SkipForward size={13} />
+                    <span data-build="skip-label">Skip</span>{" "}
+                    <SkipForward size={13} />
                   </button>
                 </>
               ) : (
                 <>
-                  <button onClick={again}>
+                  <button onClick={again} aria-label="Replay build">
                     <RotateCcw size={15} />
-                    Replay build
+                    <span data-act="type">Replay build</span>
                   </button>
                   <button
                     aria-label={still ? "Resume motion" : "Pause motion"}
@@ -274,7 +273,7 @@ export default function Home() {
             <Socials />
           </div>
         </section>
-        <Sections paused={still} />
+        <Sections />
       </main>
       <div className="layer" aria-hidden="true" />
     </div>

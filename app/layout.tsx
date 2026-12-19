@@ -13,7 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <noscript>
           <style>
             {
-              ".assembling [data-build],.assembling [data-orbit],.assembling .socials a,.assembling .foreground{opacity:1!important}.transport,.tools button{display:none!important}"
+              ".studio [data-act],.assembling [data-build],.assembling [data-orbit],.assembling .socials a,.assembling .foreground{opacity:1!important}.transport,.tools button{display:none!important}"
             }
           </style>
         </noscript>

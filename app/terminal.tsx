@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { CornerDownLeft, TerminalSquare } from "lucide-react";
+import { ChevronRight, CornerDownLeft, TerminalSquare } from "lucide-react";
 
 import { Diagram, flows, type Flow } from "./flows";
 const stack = {
@@ -28,32 +28,24 @@ const commands: Record<string, string> = {
   help: "skills · languages · backend · ai · data · cloud · frontend · whoami · projects · contact · clear · trace talentinfra · trace quadrant · trace solsniff",
 };
 type Line = { cmd: string; result: string };
-export function Terminal({ paused }: { paused: boolean }) {
+export function Terminal() {
   const [history, setHistory] = useState<Line[]>([
     { cmd: "skills", result: commands.skills },
   ]);
   const [flow, setFlow] = useState<Flow>("talentinfra");
   const [query, setQuery] = useState("");
   const log = useRef<HTMLDivElement>(null);
+  const hasRunCommand = useRef(false);
   const field = useRef<HTMLInputElement>(null);
-  const [started, start] = useState(false);
   const [pointer, setPointer] = useState(1);
   useEffect(() => {
-    const watcher = new IntersectionObserver(([item]) => {
-      if (item.isIntersecting) {
-        start(true);
-        watcher.disconnect();
-      }
-    });
-    watcher.observe(log.current!);
-    return () => watcher.disconnect();
-  }, []);
-  useEffect(() => {
-    log.current!.scrollTop = log.current!.scrollHeight;
+    const output = log.current;
+    if (output && hasRunCommand.current) output.scrollTop = output.scrollHeight;
   }, [history]);
   function run(command: string) {
     const cmd = command.trim().toLowerCase();
     if (!cmd) return;
+    hasRunCommand.current = true;
     const selected = cmd.slice(6);
     if (cmd.startsWith("trace ") && Object.hasOwn(flows, selected))
       setFlow(selected as Flow);
@@ -68,40 +60,29 @@ export function Terminal({ paused }: { paused: boolean }) {
     field.current?.focus({ preventScroll: true });
   }
   return (
-    <div className="terminal" data-cue="">
+    <div className="terminal">
       <div className="console">
         <div className="term-bar">
-          <TerminalSquare size={16} /> abhilash@portfolio ~{" "}
-          <span>Interactive</span>
+          <TerminalSquare size={16} />{" "}
+          <strong data-act="type">abhilash@portfolio ~</strong>
+          <span data-act="type">Interactive</span>
         </div>
         <div className="term-body">
           <div ref={log} role="log" aria-label="Command output" tabIndex={0}>
             {history.map(({ cmd, result }, i) => (
               <div key={i + cmd} className="term-line">
                 <div>
-                  <b>❯</b>{" "}
-                  <span
-                    data-act={i === 0 ? "type" : undefined}
-                    className="command"
-                  >
+                  <ChevronRight
+                    size={16}
+                    className="prompt-chevron"
+                    aria-hidden="true"
+                  />{" "}
+                  <span data-act="type" className="command">
                     {cmd}
                   </span>
                 </div>
                 {result.split("\n").map((line, n) => (
-                  <div
-                    className={
-                      started && !paused && i === history.length - 1
-                        ? "term-row"
-                        : ""
-                    }
-                    style={{
-                      animationDelay:
-                        (history.length === 1 && cmd === "skills" ? 810 : 0) +
-                        n * 115 +
-                        "ms",
-                    }}
-                    key={n}
-                  >
+                  <div data-act="type" key={n}>
                     {cmd === "skills" ? (
                       <>
                         <em>{line.slice(0, 11).trim()}</em>
@@ -121,28 +102,43 @@ export function Terminal({ paused }: { paused: boolean }) {
               run(query);
             }}
           >
-            <b>❯</b>
-            <input
-              aria-label="Portfolio command"
-              ref={field}
-              autoCapitalize="off"
-              spellCheck="false"
-              autoComplete="off"
-              placeholder="Type help for commands"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              maxLength={100}
-              onKeyDown={(e) => {
-                if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-                e.preventDefault();
-                const next = Math.min(
-                  history.length,
-                  Math.max(0, pointer + (e.key === "ArrowUp" ? -1 : 1)),
-                );
-                setPointer(next);
-                setQuery(history[next]?.cmd ?? "");
-              }}
+            <ChevronRight
+              size={16}
+              className="prompt-chevron"
+              aria-hidden="true"
             />
+            <div className="prompt-input">
+              <input
+                aria-label="Portfolio command"
+                ref={field}
+                autoCapitalize="off"
+                spellCheck="false"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                maxLength={100}
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  e.preventDefault();
+                  const next = Math.min(
+                    history.length,
+                    Math.max(0, pointer + (e.key === "ArrowUp" ? -1 : 1)),
+                  );
+                  setPointer(next);
+                  setQuery(history[next]?.cmd ?? "");
+                }}
+              />
+              {!query && (
+                <span
+                  className="prompt-hint"
+                  key="hint"
+                  data-act="type"
+                  aria-hidden="true"
+                >
+                  Type help for commands
+                </span>
+              )}
+            </div>
             <button aria-label="Run command">
               <CornerDownLeft size={17} />
             </button>
@@ -151,7 +147,7 @@ export function Terminal({ paused }: { paused: boolean }) {
       </div>
       <Diagram name={flow} />
       <div className="suggestions">
-        <span>Try</span>
+        <span data-act="type">Try</span>
         {[
           "skills",
           "trace talentinfra",
@@ -161,7 +157,12 @@ export function Terminal({ paused }: { paused: boolean }) {
           "help",
           "clear",
         ].map((cmd) => (
-          <button key={cmd} onClick={() => run(cmd)}>
+          <button
+            key={cmd}
+            data-act="type"
+            aria-label={cmd}
+            onClick={() => run(cmd)}
+          >
             {cmd}
           </button>
         ))}

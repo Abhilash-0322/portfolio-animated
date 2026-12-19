@@ -28,7 +28,7 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "atelier-out/types/**/*.ts"
+    "atelier-full-out/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

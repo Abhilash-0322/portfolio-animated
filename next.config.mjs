@@ -1,1 +1,1 @@
-export default { distDir: 'atelier-out', output: 'export', images: {unoptimized:true}, devIndicators: {buildActivity: false} }
+export default { distDir: 'atelier-full-out', output: 'export', images: {unoptimized:true}, devIndicators: {buildActivity: false} }

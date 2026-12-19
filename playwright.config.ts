@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   use: {
-    baseURL: process.env.BASE_URL || "http://127.0.0.1:5161",
+    baseURL: process.env.BASE_URL || "http://127.0.0.1:5162",
     channel: process.env.PLAYWRIGHT_CHANNEL,
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
