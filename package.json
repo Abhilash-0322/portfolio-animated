@@ -1,0 +1,33 @@
+{
+  "name": "abhilash-portfolio",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 5160",
+    "build": "next build",
+    "start": "serve out -l tcp://127.0.0.1:5160",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "format": "prettier --write app/*.tsx app/*.ts app/*.css tests/*.ts scripts/*.mjs playwright.config.ts",
+    "score": "node scripts/score.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.0",
+    "@fontsource-variable/geist-mono": "^5.2.0",
+    "lucide-react": "^0.487.0",
+    "next": "14.2.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.0",
+    "postcss": "^8.5.0",
+    "prettier": "^3.10.3",
+    "serve": "^14.2.8",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.8.0"
+  }
+}
