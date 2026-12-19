@@ -1,0 +1,24 @@
+# Abhilash Maurya · Portfolio
+
+A monochrome Next.js 14 portfolio on port 5161. The motion is silent. Six animated pointers assemble the hero, and smaller groups edit the page as each section enters view.
+
+## Run locally
+
+Use Node 20 or newer. Install with `npm ci`, then run `npm run dev`. For a production preview, stop the dev server, run `npm run build`, then run `npm start`. The default address is http://127.0.0.1:5161. Deploy the contents of `atelier-out/` at a domain root.
+
+## Review the build
+
+- The sequence takes about 9.7 seconds at 1× speed. Use the playback controls to pause, resume or cycle through 1×, 2× and 0.5×.
+- Scroll, use Skip, or press Escape to reveal the page immediately. Use Replay build or Alt+Shift+R to start again. The automatic opening respects reduced motion and deep links.
+- Open a project for implementation details and links. In Stack, type `help` or try `trace talentinfra`, `trace quadrant` or `trace solsniff`. These commands display local explanations and diagrams. They do not run shell commands or contact project services.
+- The sun and moon icons switch themes. The résumé downloads directly, and the contact section offers a mail link and a copy button.
+
+## Source
+
+`app/director.ts` measures actual text and SVG geometry, schedules pointer actions, and handles cleanup. The opening score is expressed in beats. Adjust the `opening` plan to change the order of operations. `app/portrait.tsx` contains the silhouette coordinates for the supplied 1200 × 1599 photograph. Refit the outline if replacing the photo.
+
+The profile and work history are in `app/sections.tsx`. Project data is in `app/projects.tsx`. The terminal and diagrams live in `app/terminal.tsx` and `app/flows.tsx`. The browser serves the PDF and photograph in `public/`. No reference recordings or third-party portfolio code are bundled.
+
+## Verification
+
+Run `npm run typecheck` and `npm run build`. With the preview running, run `npx playwright install chromium` once, then `npm test`. To use an installed Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm test`. Set `BASE_URL` to check a different preview.
