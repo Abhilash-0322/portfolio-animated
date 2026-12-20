@@ -15,7 +15,9 @@ Use Node 20 or newer. Install with `npm ci`, then run `npm run dev`. For a produ
 
 ## Source
 
-`app/director.ts` measures actual text and SVG geometry, schedules pointer actions, and handles cleanup. The opening score is expressed in beats. Adjust the `opening` plan to change the order of operations. `app/portrait.tsx` contains the silhouette coordinates for the supplied 1200 × 1599 photograph. Refit the outline if replacing the photo.
+`app/director.ts` measures actual text and SVG geometry, schedules pointer actions, and handles cleanup. The opening score is expressed in beats. Adjust the `opening` plan to change the order of operations. `app/portrait.tsx` renders the photograph.
+
+The portrait uses the supplied `public/Abhilash.jpeg` photograph. The build animation reveals the image within its frame.
 
 The profile and work history are in `app/sections.tsx`. Project data is in `app/projects.tsx`. The terminal and diagrams live in `app/terminal.tsx` and `app/flows.tsx`. The browser serves the PDF and photograph in `public/`. No reference recordings or third-party portfolio code are bundled.
 

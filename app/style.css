@@ -285,61 +285,18 @@ h1 em {
   color: #efeeec;
   pointer-events: none;
 }
-.portrait svg,
 .print {
+  position: absolute;
+  inset: 5% 22%;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.print img {
+  display: block;
   width: 100%;
   height: 100%;
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-.portrait:before {
-  content: "";
-  position: absolute;
-  inset: 4%;
-  background: radial-gradient(
-    ellipse 47% 51% at 51% 47%,
-    #5959597a,
-    transparent
-  );
-  opacity: var(--exposure, 1);
-}
-.print {
-  mask-image: linear-gradient(black 51%, #000c 66%, transparent 91%);
-  mix-blend-mode: normal;
-}
-.sky,
-.foreground {
-  transition: translate 1.5s cubic-bezier(0.12, 0.71, 0.25, 1);
-}
-.studio:not(.assembling, .still) .sky {
-  translate: var(--shift-x, 0) var(--shift-y, 0);
-}
-.studio:not(.assembling, .still) .foreground {
-  translate: calc(-0.45 * var(--shift-x, 0px)) calc(-0.45 * var(--shift-y, 0px));
-}
-.foreground {
-  mix-blend-mode: difference;
-}
-.threads {
-  animation: drift 9s ease-in-out alternate infinite;
-  transform-origin: 60% 62%;
-}
-@keyframes drift {
-  0% {
-    transform: rotate(-2deg) translateY(6px);
-  }
-  100% {
-    transform: rotate(4deg) translateY(-3px);
-  }
-}
-.glints {
-  animation: spark 3.36s infinite alternate ease;
-}
-@keyframes spark {
-  to {
-    opacity: 0.5;
-  }
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.08);
 }
 .reticle {
   position: absolute;
@@ -383,9 +340,6 @@ h1 em {
 }
 .light .portrait {
   color: #1c1c1c;
-}
-.light .foreground {
-  mix-blend-mode: normal;
 }
 .foot {
   position: relative;
@@ -561,16 +515,9 @@ h1 em {
 .pending {
   opacity: 0;
 }
-.assembling .foreground,
-.assembling .glints {
-  opacity: var(--exposure);
-}
 .still *,
 .still *:after {
   animation-play-state: paused !important;
-}
-.still .satellite {
-  display: none;
 }
 
 .chapter {
@@ -1416,9 +1363,8 @@ footer {
 @media (scripting: none) {
   .studio [data-act],
   .assembling [data-build],
-  .assembling [data-orbit],
   .assembling .socials a,
-  .assembling .foreground {
+  .assembling .print {
     opacity: 1 !important;
   }
 }

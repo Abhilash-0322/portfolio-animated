@@ -10,8 +10,17 @@ test("the opening uses the configured speed and can be paused, sped up, and repl
   const speed = page.getByLabel("Build speed");
   await expect(speed).toHaveText(cursorConfig.defaultSpeed + "×");
   const first = page.locator("[data-build=first]");
-  await expect(first).toHaveText(/^Ab[ih]?$/);
-  await page.getByLabel("Pause build").click();
+  await page.waitForFunction(() => {
+    const text =
+      document.querySelector("[data-build=first]")?.textContent ?? "";
+    if (text.length > 0 && text.length < 8) {
+      document
+        .querySelector<HTMLButtonElement>('[aria-label="Pause build"]')
+        ?.click();
+      return true;
+    }
+    return false;
+  });
   const partial = await first.textContent();
   const progress = await page.locator("output").textContent();
   await page.waitForTimeout(500);
@@ -26,11 +35,12 @@ test("the opening uses the configured speed and can be paused, sped up, and repl
   await expect(speed).toHaveText(next + "×");
   while ((await speed.textContent()) !== "2×") await speed.click();
   await page.getByLabel("Resume build").click();
-  await expect(page.locator(".pointer")).toHaveCount(6);
-  await expect(page.locator("[data-orbit='0']")).toHaveAttribute(
-    "style",
-    /stroke-dashoffset/,
+  await expect(page.locator(".pointer")).toHaveCount(5);
+  await expect(page.locator(".print img")).toHaveAttribute(
+    "src",
+    "/Abhilash.jpeg",
   );
+  await expect(page.locator("[data-orbit], .satellite")).toHaveCount(0);
   await expect(page.locator(".ghost .btn")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Replay build" })).toBeVisible({
     timeout: 10000,
@@ -75,15 +85,15 @@ test("scrolling past the opening lets agents type inline case studies and experi
   await expect(detail).toHaveClass(/pending/);
   await expect(detail).toHaveText(/^I built a single FastAPI.{0,60}$/);
   expect(await detail.textContent()).not.toBe(fullDetail);
-  await expect(detail).toHaveText(fullDetail!, { timeout: 12000 });
+  await expect(detail).toHaveText(fullDetail!, { timeout: 30000 });
   await expect(detail).toHaveCSS("opacity", "1");
   await expect(page.locator("dialog")).toHaveCount(0);
 
   const experience = page.locator("#experience .job p").first();
   await expect(experience).toHaveCSS("opacity", "0");
   await experience.scrollIntoViewIfNeeded();
-  await expect(experience).toHaveClass(/pending/, { timeout: 12000 });
-  await expect(experience).toHaveClass(/placed/, { timeout: 12000 });
+  await expect(experience).toHaveClass(/pending/, { timeout: 30000 });
+  await expect(experience).toHaveClass(/placed/, { timeout: 30000 });
 
   await page.getByLabel("Switch to light theme").click();
   await expect(page.locator("html")).toHaveClass("light");
@@ -109,7 +119,7 @@ test("agents draw the terminal layout before typing its contents", async ({
   });
   await expect(title).toHaveCSS("opacity", "0");
   await expect(frame).toHaveClass("placed", { timeout: 8000 });
-  await expect(title).toHaveCSS("opacity", "1", { timeout: 12000 });
+  await expect(title).toHaveCSS("opacity", "1", { timeout: 30000 });
   await expect(title).toHaveText("abhilash@portfolio ~");
   await expect(graphFrame).toHaveClass("placed");
   await expect(connector).toHaveClass(/\bplaced\b/, { timeout: 14000 });

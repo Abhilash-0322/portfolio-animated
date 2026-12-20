@@ -415,15 +415,6 @@ function opening(root: HTMLElement) {
         tool: "type",
       });
   });
-  root.querySelectorAll<HTMLElement>("[data-orbit]").forEach((node, i) =>
-    tasks.push({
-      node,
-      lane: [3, 4, 2][i],
-      from: [9.6, 8, 11.9][i],
-      to: [15, 13.8, 16.35][i],
-      tool: "curve",
-    }),
-  );
   root.querySelectorAll<HTMLElement>(".foot .socials a").forEach((node, i) =>
     tasks.push({
       node,
