@@ -160,8 +160,10 @@ export function Sections() {
               graduating in 2027.
             </p>
             <h4 data-act="type">Certificates</h4>
-              <p>I hold the AWS Certified Cloud Practitioner
-              and Google AI Essentials certifications.</p>
+            <p data-act="type">
+              I hold the AWS Certified Cloud Practitioner and Google AI
+              Essentials certifications.
+            </p>
             <h4 data-act="type">Highlights</h4>
             <ul>
               <li data-act="type">

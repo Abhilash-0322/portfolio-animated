@@ -36,9 +36,9 @@ test("the opening uses the configured speed and can be paused, sped up, and repl
   while ((await speed.textContent()) !== "2×") await speed.click();
   await page.getByLabel("Resume build").click();
   await expect(page.locator(".pointer")).toHaveCount(5);
-  await expect(page.locator(".print img")).toHaveAttribute(
-    "src",
-    "/Abhilash.jpeg",
+  await expect(page.locator(".print canvas")).toHaveAttribute(
+    "data-ready",
+    "true",
   );
   await expect(page.locator("[data-orbit], .satellite")).toHaveCount(0);
   await expect(page.locator(".ghost .btn")).toHaveCount(1);

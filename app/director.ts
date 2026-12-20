@@ -7,7 +7,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (x: number) => x * x * (3 - 2 * x);
 type BuildNode = HTMLElement | SVGGeometryElement;
 type Point = { x: number; y: number };
-type Target = "type" | "crop" | "place" | "curve" | "stamp" | "copy";
+type Target = "type" | "crop" | "paint" | "place" | "curve" | "stamp" | "copy";
 type Task = {
   node: BuildNode;
   tool: Target;
@@ -214,6 +214,11 @@ function perform(
         if (done) return;
         done = true;
         write?.(1);
+        if (tool === "paint") {
+          node
+            .querySelector("canvas")
+            ?.dispatchEvent(new CustomEvent("portrait-paint", { detail: 1 }));
+        }
         for (const key of [
           "opacity",
           "clip-path",
@@ -269,6 +274,7 @@ function perform(
           const activity = {
             type: "Type",
             crop: "Crop",
+            paint: "Sketch",
             place: "Frame",
             curve: "Path",
             stamp: "Place",
@@ -292,7 +298,21 @@ function perform(
             shape: Shape = "arrow";
           node.style.opacity = "1";
           pointer.click(start, clamp((time - from - travel) * 1.95));
-          if (type) {
+          if (tool === "paint") {
+            const canvas = node.querySelector("canvas")!;
+            canvas.dispatchEvent(
+              new CustomEvent("portrait-paint", { detail: q }),
+            );
+            const phase = q < 0.62 ? q / 0.62 : (q - 0.62) / 0.38;
+            const row = Math.min(47, Math.floor(phase * 48));
+            const fraction = phase * 48 - row;
+            point = {
+              x: r.left + r.width * (row % 2 ? 1 - fraction : fraction),
+              y: r.top + (r.height * (row + 0.5)) / 48,
+            };
+            shape = "curve";
+            pointer.box(r, 1, 0.35 * (1 - p), false);
+          } else if (type) {
             write ??= letterpress(node as HTMLElement);
             const key = write(p);
             point = { x: r.left + key.x + 3, y: r.top + key.y };
@@ -332,7 +352,7 @@ function perform(
               node.style.clipPath =
                 "inset(0 " + (1 - q) * 100 + "% " + (1 - q) * 100 + "% 0)";
           }
-          pointer.set(point, shape, 1, activity);
+          pointer.set(point, shape, 1, tool === "paint" && q >= 0.62 ? "Color" : activity);
           if (time >= to) {
             origin = point;
             restore();
@@ -398,7 +418,7 @@ function opening(root: HTMLElement) {
   assign("last", "type", 0, 3.8, 7.15);
   assign("role", "type", 1, 2.9, 7.5);
   assign("frame", "place", 2, 3.4, 6.45);
-  assign("photo", "crop", 2, 6.45, 11.8);
+  assign("photo", "paint", 2, 6.45, 15.8);
   assign("bio", "type", 0, 7.6, 14.2);
   assign("work", "type", 1, 11.7, 14.15);
   assign("contact", "copy", 1, 14.5, 16.6);

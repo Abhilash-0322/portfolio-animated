@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./style.css";
 
 export const metadata: Metadata = {
-  title: "Abhilash Maurya — Backend & AI Engineer",
+  title: "Abhilash Maurya - Backend & AI Engineer",
   description:
     "Explore the Python services, multi-agent systems and cloud deployments built by Abhilash Maurya in Delhi NCR, India.",
 };
