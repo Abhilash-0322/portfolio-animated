@@ -62,7 +62,7 @@ function Header() {
           >
             <path
               fillRule="evenodd"
-              d="M3 36 19 4h10l16 32H34l-3-7H17l-3 7ZM21 21h8l-4-9Z"
+              d="M2 36 26 4h9l8 32h-9l-1.6-7H17.5l-5.2 7ZM22.6 22h8.2l-2.2-11Z"
             />
           </svg>
         </a>
