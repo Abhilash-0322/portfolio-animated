@@ -56,12 +56,14 @@ function Header() {
         >
           <svg
             width="56"
-            viewBox="0 0 62 36"
+            viewBox="0 0 48 40"
             fill="currentColor"
             aria-hidden="true"
           >
-            <path d="M0 33 16 3h8l5 17L40 3h7l10 30h-8l-6.9-20.6L29 33h-4L19 13 8.8 33Z" />
-            <circle cx="59.5" cy="30.5" r="2.5" />
+            <path
+              fillRule="evenodd"
+              d="M3 36 19 4h10l16 32H34l-3-7H17l-3 7ZM21 21h8l-4-9Z"
+            />
           </svg>
         </a>
         <nav className={open ? "shown" : ""} aria-label="Main">
