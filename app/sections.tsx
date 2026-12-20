@@ -147,7 +147,7 @@ export function Sections() {
           </aside>
           <div>
             <h3 data-act="type">
-              I’m Abhilash, a backend and AI engineer based in Ghaziabad.
+              I’m Abhilash, a backend and AI engineer based in Delhi.
             </h3>
             <p data-act="type">
               I like working on what happens between a request and a response.
@@ -157,9 +157,11 @@ export function Sections() {
             </p>
             <p data-act="type">
               I’m studying Information Technology at KIET Group of Institutions,
-              graduating in 2027. I hold the AWS Certified Cloud Practitioner
-              and Google AI Essentials certifications.
+              graduating in 2027.
             </p>
+            <h4 data-act="type">Certificates</h4>
+              <p>I hold the AWS Certified Cloud Practitioner
+              and Google AI Essentials certifications.</p>
             <h4 data-act="type">Highlights</h4>
             <ul>
               <li data-act="type">
